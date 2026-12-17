@@ -1,23 +1,20 @@
 package com.diet.api;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import io.github.cdimascio.dotenv.Dotenv;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = "com.diet")
 public class ApiApplication {
 
     public static void main(String[] args) {
-    
-        Dotenv dotenv = Dotenv.load();
-
-        System.setProperty("DB_URL", dotenv.get("DB_URL"));
-        System.setProperty("DB_USER", dotenv.get("DB_USER"));
-        System.setProperty("DB_PASS", dotenv.get("DB_PASS"));
-
-        System.out.println("DB_URL: " + dotenv.get("DB_URL"));
-
-   
+        Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+        for (String key : new String[] {"DB_URL", "DB_USER", "DB_PASS"}) {
+            String value = dotenv.get(key);
+            if (value != null) {
+                System.setProperty(key, value);
+            }
+        }
         SpringApplication.run(ApiApplication.class, args);
     }
 }

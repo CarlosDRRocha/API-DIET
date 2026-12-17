@@ -8,7 +8,7 @@ import com.diet.api.model.User;
 import com.diet.api.model.User.Role;
 import com.diet.api.repository.UserRepository;
 
-import javax.transaction.Transactional;
+import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
