@@ -17,9 +17,6 @@ public class EnvLoader {
         String dbUser = dotenv.get("DB_USER");
         String dbPass = dotenv.get("DB_PASS");
 
-        System.out.println(">>> DB_URL from .env: " + dbUrl);
-        System.out.println(">>> DB_USER from .env: " + dbUser);
-        System.out.println(">>> DB_PASS from .env: " + dbPass);
 
         if (dbUrl != null) System.setProperty("DB_URL", dbUrl);
         if (dbUser != null) System.setProperty("DB_USER", dbUser);
