@@ -1,28 +1,22 @@
 package com.diet.api.service;
 
-import com.diet.api.model.User;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AuthenticationService {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
 
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    public AuthenticationService(UserService userService, PasswordEncoder passwordEncoder) {
+        this.userService = userService;
+        this.passwordEncoder = passwordEncoder;
+    }
 
-    public boolean authenticate(String email, String senha, String dataNascimento) {
-        
-        User user = userService.findByEmail(email).orElse(null);
-        
-        if (user == null) {
-            return false;
-        }
-
-        String salt = user.getDataNascimento().toString();
-
-        return passwordEncoder.matches(senha + salt, user.getSenha());
+    public boolean authenticate(String email, String senha) {
+        return userService.findByEmail(email)
+                .map(user -> passwordEncoder.matches(senha, user.getSenha()))
+                .orElse(false);
     }
 }
