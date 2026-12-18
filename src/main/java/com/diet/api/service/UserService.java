@@ -1,49 +1,46 @@
 package com.diet.api.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.stereotype.Service;
-
 import com.diet.api.model.User;
 import com.diet.api.model.User.Role;
 import com.diet.api.repository.UserRepository;
-
 import jakarta.transaction.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     @Transactional
-    public User registerUser(String nome, String email, String senha, LocalDateTime dataNascimento, Role role) {
+    public User registerUser(String nome, String email, String senha,
+                             LocalDateTime dataNascimento, Role role) {
         User user = new User();
         user.setNome(nome);
         user.setEmail(email);
-        user.setSenha(senha);
-        user.setDataNascimento(dataNascimento);  
+        user.setSenha(passwordEncoder.encode(senha));
+        user.setDataNascimento(dataNascimento);
         user.setRole(role);
-        user.setSenha(passwordEncoder.encode(user.getSenha()));
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
-
         return userRepository.save(user);
     }
 
     public Optional<User> authenticateUser(String email, String senha) {
-        Optional<User> user = userRepository.findByEmail(email);
-        if (user.isPresent() && passwordEncoder.matches(senha, user.get().getSenha())) {
-            return user;
-        }
-        return Optional.empty();
+        return userRepository.findByEmail(email)
+                .filter(user -> passwordEncoder.matches(senha, user.getSenha()));
     }
 
     public Optional<User> findByEmail(String email) {
-        return userRepository.findByEmail(email); 
+        return userRepository.findByEmail(email);
     }
 }

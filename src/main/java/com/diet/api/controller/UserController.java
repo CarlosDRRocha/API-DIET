@@ -1,116 +1,77 @@
 package com.diet.api.controller;
 
 import com.diet.api.model.User;
-import com.diet.api.service.UserService;
 import com.diet.api.service.AuthenticationService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import com.diet.api.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 @RestController
 @RequestMapping("/api/users")
+@Tag(name = "Users", description = "Registration and authentication")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private static final DateTimeFormatter FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    @Autowired
-    private AuthenticationService authenticationService;
+    private final UserService userService;
+    private final AuthenticationService authenticationService;
+
+    public UserController(UserService userService, AuthenticationService authenticationService) {
+        this.userService = userService;
+        this.authenticationService = authenticationService;
+    }
 
     @PostMapping("/register")
-    public User register(@RequestBody UserRegistrationRequest request) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"); 
-
-        //
-        LocalDateTime dataNascimento = LocalDateTime.parse(request.getDataNascimento(), formatter);
-
-        return userService.registerUser(
-                request.getNome(),
-                request.getEmail(),
-                request.getSenha(),
-                dataNascimento,
-                User.Role.MEMBER
-        );
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new user")
+    public UserResponse register(@Valid @RequestBody UserRegistrationRequest request) {
+        LocalDateTime dataNascimento = LocalDateTime.parse(request.dataNascimento(), FORMATTER);
+        User user = userService.registerUser(
+                request.nome(), request.email(), request.senha(),
+                dataNascimento, User.Role.MEMBER);
+        return UserResponse.from(user);
     }
 
     @PostMapping("/login")
-    public boolean login(@RequestBody UserLoginRequest request) {
-        return authenticationService.authenticate(
-                request.getEmail(),
-                request.getSenha(),
-                request.getDataNascimento()
-        );
+    @Operation(summary = "Check credentials (returns true when they match)")
+    public boolean login(@Valid @RequestBody UserLoginRequest request) {
+        return authenticationService.authenticate(request.email(), request.senha());
     }
 
-    public static class UserRegistrationRequest {
-        private String nome;
-        private String email;
-        private String senha;
-        private String dataNascimento;
-
-     
-        public String getNome() {
-            return nome;
-        }
-
-        public void setNome(String nome) {
-            this.nome = nome;
-        }
-
-        public String getEmail() {
-            return email;
-        }
-
-        public void setEmail(String email) {
-            this.email = email;
-        }
-
-        public String getSenha() {
-            return senha;
-        }
-
-        public void setSenha(String senha) {
-            this.senha = senha;
-        }
-
-        public String getDataNascimento() {
-            return dataNascimento;
-        }
-
-        public void setDataNascimento(String dataNascimento) {
-            this.dataNascimento = dataNascimento;
-        }
+    public record UserRegistrationRequest(
+            @NotBlank String nome,
+            @NotBlank @Email String email,
+            @NotBlank @Size(min = 6) String senha,
+            @NotBlank String dataNascimento) {
     }
 
-    public static class UserLoginRequest {
-        private String email;
-        private String senha;
-        private String dataNascimento;
+    public record UserLoginRequest(
+            @NotBlank @Email String email,
+            @NotBlank String senha,
+            String dataNascimento) {
+    }
 
-       
-        public String getEmail() {
-            return email;
-        }
-
-        public void setEmail(String email) {
-            this.email = email;
-        }
-
-        public String getSenha() {
-            return senha;
-        }
-
-        public void setSenha(String senha) {
-            this.senha = senha;
-        }
-
-        public String getDataNascimento() {
-            return dataNascimento;
-        }
-
-        public void setDataNascimento(String dataNascimento) {
-            this.dataNascimento = dataNascimento;
+    /** Public view of a user: never exposes the password hash. */
+    public record UserResponse(Long id, String nome, String email,
+                               User.Role role, LocalDateTime dataNascimento,
+                               LocalDateTime createdAt) {
+        static UserResponse from(User user) {
+            return new UserResponse(user.getId(), user.getNome(), user.getEmail(),
+                    user.getRole(), user.getDataNascimento(), user.getCreatedAt());
         }
     }
 }
